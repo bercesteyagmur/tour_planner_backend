@@ -8,6 +8,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import at.fhtw.tour_app.domain.enums.TransportType;
+
 // Marks this class as a JPA entity
 // Hibernate maps this class to a database table
 @Entity
@@ -51,5 +53,8 @@ public class TourEntity {
     private Double distance;
 
     private Integer estimatedTime;
+
+    @Enumerated(EnumType.STRING)
+    private TransportType transportType;
 
 }
