@@ -54,7 +54,12 @@ public class TourEntity {
 
     private Integer estimatedTime;
 
+    private String routeInformation;
+
     @Enumerated(EnumType.STRING)
     private TransportType transportType;
+
+
+
 
 }
