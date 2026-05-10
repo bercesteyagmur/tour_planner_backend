@@ -4,12 +4,14 @@ package at.fhtw.tour_app.dto;
 // Used to represent available transport options
 // such as CAR, BIKE, WALKING, etc.
 import at.fhtw.tour_app.domain.enums.TransportType;
+// Lombok annotations
 import lombok.Data;
+import lombok.Builder;
 
 // DTO returned from backend to frontend
 // Represents the API response object
 @Data
-
+@Builder
 //data to send to frontend for example when get method is used
 public class TourResponseDTO {
 

@@ -7,12 +7,15 @@ import at.fhtw.tour_app.domain.entities.TourEntity;
 // Used when returning multiple TourEntity objects
 import java.util.List;
 
+import at.fhtw.tour_app.dto.TourRequestDTO;
+import at.fhtw.tour_app.dto.TourResponseDTO;
+
 public interface TourService {
 
     // Returns a list of all tours
-    List<TourEntity> getAllTours();
+    List<TourResponseDTO> getAllTours();
 
     // Creates and saves a new tour
     // Returns the saved TourEntity object
-    TourEntity createTour(TourEntity tour);
+    TourResponseDTO createTour(TourRequestDTO request);
 }

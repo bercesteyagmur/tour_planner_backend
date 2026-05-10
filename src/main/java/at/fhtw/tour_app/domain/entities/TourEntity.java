@@ -59,7 +59,4 @@ public class TourEntity {
     @Enumerated(EnumType.STRING)
     private TransportType transportType;
 
-
-
-
 }
