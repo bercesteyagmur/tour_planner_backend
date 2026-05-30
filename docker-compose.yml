@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: tourplanner-postgres
+    environment:
+      POSTGRES_DB: swendb
+      POSTGRES_USER: touruser
+      POSTGRES_PASSWORD: 1234
+    ports:
+      - "5433:5432"
+    volumes:
+      - tourplanner_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  tourplanner_postgres_data:
