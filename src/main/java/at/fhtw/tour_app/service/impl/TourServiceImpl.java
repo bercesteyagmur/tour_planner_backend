@@ -3,6 +3,7 @@ package at.fhtw.tour_app.service.impl;
 import at.fhtw.tour_app.domain.entities.TourEntity;
 import at.fhtw.tour_app.dto.TourResponseDTO;
 import at.fhtw.tour_app.dto.TourRequestDTO;
+import at.fhtw.tour_app.exception.TourNotFoundException;
 import at.fhtw.tour_app.repository.TourRepository;
 import at.fhtw.tour_app.service.TourService;
 import org.springframework.stereotype.Service;
@@ -100,7 +101,7 @@ public class TourServiceImpl implements TourService {
     // Helper method: loads a tour or fails with a clear message
     private TourEntity findTourOrThrow(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Tour with id " + id + " was not found"));
+                .orElseThrow(() -> new TourNotFoundException(id));
     }
 
     // Helper method: converts data received from the frontend into a database entity
