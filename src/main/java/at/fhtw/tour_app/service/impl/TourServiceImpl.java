@@ -1,10 +1,12 @@
 package at.fhtw.tour_app.service.impl;
 
 import at.fhtw.tour_app.domain.entities.TourEntity;
+import at.fhtw.tour_app.dto.RouteInfoDTO;
 import at.fhtw.tour_app.dto.TourResponseDTO;
 import at.fhtw.tour_app.dto.TourRequestDTO;
 import at.fhtw.tour_app.exception.TourNotFoundException;
 import at.fhtw.tour_app.repository.TourRepository;
+import at.fhtw.tour_app.service.OpenRouteServiceAgent;
 import at.fhtw.tour_app.service.TourService;
 import org.springframework.stereotype.Service;
 
@@ -18,10 +20,12 @@ public class TourServiceImpl implements TourService {
 
     // Repository is used to read and write tour data in the database
     private final TourRepository repository;
+    private final OpenRouteServiceAgent openRouteServiceAgent;
 
     // Constructor Injection
-    public TourServiceImpl(TourRepository repository) {
+    public TourServiceImpl(TourRepository repository, OpenRouteServiceAgent openRouteServiceAgent) {
         this.repository = repository;
+        this.openRouteServiceAgent = openRouteServiceAgent;
     }
 
     // Load all tours from the database
@@ -53,6 +57,11 @@ public class TourServiceImpl implements TourService {
     public TourResponseDTO createTour(TourRequestDTO request) {
         // Convert the incoming request DTO into a JPA(database) entity
         TourEntity entity = mapToEntity(request);
+        RouteInfoDTO routeInfo = calculateRouteInfo(request);
+
+        entity.setDistance(routeInfo.getDistance());
+        entity.setEstimatedTime(routeInfo.getEstimatedTime());
+        entity.setRouteInformation(routeInfo.getRouteInformation());
 
         // Save the entity into PostgreSQL
         TourEntity savedEntity = repository.save(entity);
@@ -80,10 +89,10 @@ public class TourServiceImpl implements TourService {
         existingTour.setToLocation(request.getToLocation());
         existingTour.setTransportType(request.getTransportType());
 
-        // These values will later come from OpenRouteService API
-        existingTour.setDistance(request.getDistance());
-        existingTour.setEstimatedTime(request.getEstimatedTime());
-        existingTour.setRouteInformation(request.getRouteInformation());
+        RouteInfoDTO routeInfo = calculateRouteInfo(request);
+        existingTour.setDistance(routeInfo.getDistance());
+        existingTour.setEstimatedTime(routeInfo.getEstimatedTime());
+        existingTour.setRouteInformation(routeInfo.getRouteInformation());
 
         TourEntity savedTour = repository.save(existingTour);
 
@@ -104,6 +113,14 @@ public class TourServiceImpl implements TourService {
                 .orElseThrow(() -> new TourNotFoundException(id));
     }
 
+    private RouteInfoDTO calculateRouteInfo(TourRequestDTO request) {
+        return openRouteServiceAgent.calculateRoute(
+                request.getFromLocation(),
+                request.getToLocation(),
+                request.getTransportType()
+        );
+    }
+
     // Helper method: converts data received from the frontend into a database entity
     private TourEntity mapToEntity(TourRequestDTO request) {
         return TourEntity.builder()
@@ -112,9 +129,6 @@ public class TourServiceImpl implements TourService {
                 .fromLocation(request.getFromLocation())
                 .toLocation(request.getToLocation())
                 .transportType(request.getTransportType())
-                .distance(request.getDistance())
-                .estimatedTime(request.getEstimatedTime())
-                .routeInformation(request.getRouteInformation())
                 .build();
     }
 
