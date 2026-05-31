@@ -79,6 +79,11 @@ public class TourServiceImpl implements TourService {
         existingTour.setToLocation(request.getToLocation());
         existingTour.setTransportType(request.getTransportType());
 
+        // These values will later come from OpenRouteService API
+        existingTour.setDistance(request.getDistance());
+        existingTour.setEstimatedTime(request.getEstimatedTime());
+        existingTour.setRouteInformation(request.getRouteInformation());
+
         TourEntity savedTour = repository.save(existingTour);
 
         return mapToResponseDTO(savedTour);
@@ -106,11 +111,9 @@ public class TourServiceImpl implements TourService {
                 .fromLocation(request.getFromLocation())
                 .toLocation(request.getToLocation())
                 .transportType(request.getTransportType())
-
-                // These values will later come from OpenRouteService API
-                .distance(0.0)
-                .estimatedTime(0)
-                .routeInformation("")
+                .distance(request.getDistance())
+                .estimatedTime(request.getEstimatedTime())
+                .routeInformation(request.getRouteInformation())
                 .build();
     }
 
