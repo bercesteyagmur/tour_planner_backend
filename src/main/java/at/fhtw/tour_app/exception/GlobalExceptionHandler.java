@@ -15,4 +15,10 @@ public class GlobalExceptionHandler {
     public Map<String, String> handleTourNotFound(TourNotFoundException exception) {
         return Map.of("message", exception.getMessage());
     }
+
+    @ExceptionHandler(TourLogNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Map<String, String> handleTourLogNotFound(TourLogNotFoundException exception) {
+        return Map.of("message", exception.getMessage());
+    }
 }
