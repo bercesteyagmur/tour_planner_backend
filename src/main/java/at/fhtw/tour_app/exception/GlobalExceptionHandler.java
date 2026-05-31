@@ -21,4 +21,10 @@ public class GlobalExceptionHandler {
     public Map<String, String> handleTourLogNotFound(TourLogNotFoundException exception) {
         return Map.of("message", exception.getMessage());
     }
+
+    @ExceptionHandler(OpenRouteServiceException.class)
+    @ResponseStatus(HttpStatus.BAD_GATEWAY)
+    public Map<String, String> handleOpenRouteServiceError(OpenRouteServiceException exception) {
+        return Map.of("message", exception.getMessage());
+    }
 }
