@@ -1,8 +1,5 @@
 package at.fhtw.tour_app.service;
 
-// Imports the TourEntity class used as the data type
-import at.fhtw.tour_app.domain.entities.TourEntity;
-
 // Imports Java List collection
 // Used when returning multiple TourEntity objects
 import java.util.List;
@@ -18,4 +15,13 @@ public interface TourService {
     // Creates and saves a new tour
     // Returns the saved TourEntity object
     TourResponseDTO createTour(TourRequestDTO request);
+
+    // Returns one tour by its ID
+    TourResponseDTO getTourById(Long id);
+
+    // Updates an existing tour
+    TourResponseDTO updateTour(Long id, TourRequestDTO request);
+
+    // Deletes an existing tour
+    void deleteTour(Long id);
 }

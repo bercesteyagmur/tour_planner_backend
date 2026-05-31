@@ -7,8 +7,8 @@ import at.fhtw.tour_app.repository.TourRepository;
 import at.fhtw.tour_app.service.TourService;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.ArrayList;
+import java.util.List;
 
 // This class contains the business logic for tours
 // @Service tells Spring to create an object (bean) of this class
@@ -35,17 +35,7 @@ public class TourServiceImpl implements TourService {
         // Convert each entity into a response DTO
         for (TourEntity entity : entities) {
 
-            TourResponseDTO dto = TourResponseDTO.builder()
-                    .id(entity.getId())
-                    .name(entity.getName())
-                    .description(entity.getDescription())
-                    .fromLocation(entity.getFromLocation())
-                    .toLocation(entity.getToLocation())
-                    .transportType(entity.getTransportType())
-                    .distance(entity.getDistance())
-                    .estimatedTime(entity.getEstimatedTime())
-                    .routeInformation(entity.getRouteInformation())
-                    .build();
+            TourResponseDTO dto = mapToResponseDTO(entity);
 
             // Add the mapped DTO to the result list
             responses.add(dto);
@@ -61,7 +51,56 @@ public class TourServiceImpl implements TourService {
     @Override
     public TourResponseDTO createTour(TourRequestDTO request) {
         // Convert the incoming request DTO into a JPA(database) entity
-        TourEntity entity = TourEntity.builder()
+        TourEntity entity = mapToEntity(request);
+
+        // Save the entity into PostgreSQL
+        TourEntity savedEntity = repository.save(entity);
+
+        // Convert the saved entity back into a response DTO
+        return mapToResponseDTO(savedEntity);
+    }
+
+    // Loads one tour from the database by ID
+    @Override
+    public TourResponseDTO getTourById(Long id) {
+        TourEntity entity = findTourOrThrow(id);
+
+        return mapToResponseDTO(entity);
+    }
+
+    // Updates an existing tour and saves the changed entity
+    @Override
+    public TourResponseDTO updateTour(Long id, TourRequestDTO request) {
+        TourEntity existingTour = findTourOrThrow(id);
+
+        existingTour.setName(request.getName());
+        existingTour.setDescription(request.getDescription());
+        existingTour.setFromLocation(request.getFromLocation());
+        existingTour.setToLocation(request.getToLocation());
+        existingTour.setTransportType(request.getTransportType());
+
+        TourEntity savedTour = repository.save(existingTour);
+
+        return mapToResponseDTO(savedTour);
+    }
+
+    // Deletes an existing tour from the database
+    @Override
+    public void deleteTour(Long id) {
+        TourEntity existingTour = findTourOrThrow(id);
+
+        repository.delete(existingTour);
+    }
+
+    // Helper method: loads a tour or fails with a clear message
+    private TourEntity findTourOrThrow(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Tour with id " + id + " was not found"));
+    }
+
+    // Helper method: converts data received from the frontend into a database entity
+    private TourEntity mapToEntity(TourRequestDTO request) {
+        return TourEntity.builder()
                 .name(request.getName())
                 .description(request.getDescription())
                 .fromLocation(request.getFromLocation())
@@ -73,23 +112,21 @@ public class TourServiceImpl implements TourService {
                 .estimatedTime(0)
                 .routeInformation("")
                 .build();
+    }
 
-        // Save the entity into PostgreSQL
-        TourEntity savedEntity = repository.save(entity);
-
-        // Convert the saved entity back into a response DTO
+    // Helper method: converts a database entity into data sent back to the frontend
+    private TourResponseDTO mapToResponseDTO(TourEntity entity) {
         return TourResponseDTO.builder()
-                .id(savedEntity.getId())
-                .name(savedEntity.getName())
-                .description(savedEntity.getDescription())
-                .fromLocation(savedEntity.getFromLocation())
-                .toLocation(savedEntity.getToLocation())
-                .transportType(savedEntity.getTransportType())
-                .distance(savedEntity.getDistance())
-                .estimatedTime(savedEntity.getEstimatedTime())
-                .routeInformation(savedEntity.getRouteInformation())
+                .id(entity.getId())
+                .name(entity.getName())
+                .description(entity.getDescription())
+                .fromLocation(entity.getFromLocation())
+                .toLocation(entity.getToLocation())
+                .transportType(entity.getTransportType())
+                .distance(entity.getDistance())
+                .estimatedTime(entity.getEstimatedTime())
+                .routeInformation(entity.getRouteInformation())
                 .build();
-
 
     }
 

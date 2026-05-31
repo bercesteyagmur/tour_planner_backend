@@ -1,10 +1,9 @@
 package at.fhtw.tour_app.controller;
 
-import at.fhtw.tour_app.domain.entities.TourEntity;
-import at.fhtw.tour_app.service.TourService;
-import org.springframework.web.bind.annotation.*;
 import at.fhtw.tour_app.dto.TourRequestDTO;
 import at.fhtw.tour_app.dto.TourResponseDTO;
+import at.fhtw.tour_app.service.TourService;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -26,6 +25,12 @@ public class TourController {
         return tourService.getAllTours();
     }
 
+    // GET one tour by ID
+    @GetMapping("/{id}")
+    public TourResponseDTO getTourById(@PathVariable Long id) {
+        return tourService.getTourById(id);
+    }
+
     // CREATE new tour
     @PostMapping
     public TourResponseDTO createTour(
@@ -34,6 +39,20 @@ public class TourController {
         return tourService.createTour(request);
     }
 
+    // UPDATE existing tour
+    @PutMapping("/{id}")
+    public TourResponseDTO updateTour(
+            @PathVariable Long id,
+            @RequestBody TourRequestDTO request) {
+
+        return tourService.updateTour(id, request);
+    }
+
+    // DELETE existing tour
+    @DeleteMapping("/{id}")
+    public void deleteTour(@PathVariable Long id) {
+        tourService.deleteTour(id);
+    }
 
 
 }
