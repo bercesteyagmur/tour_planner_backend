@@ -88,6 +88,12 @@ public class TourServiceImpl implements TourService {
         existingTour.setFromLocation(request.getFromLocation());
         existingTour.setToLocation(request.getToLocation());
         existingTour.setTransportType(request.getTransportType());
+        existingTour.setFromLongitude(request.getFromLongitude());
+        existingTour.setFromLatitude(request.getFromLatitude());
+        existingTour.setToLongitude(request.getToLongitude());
+        existingTour.setToLatitude(request.getToLatitude());
+        existingTour.setFromFeatureJson(request.getFromFeatureJson());
+        existingTour.setToFeatureJson(request.getToFeatureJson());
 
         RouteInfoDTO routeInfo = calculateRouteInfo(request);
         existingTour.setDistance(routeInfo.getDistance());
@@ -129,6 +135,12 @@ public class TourServiceImpl implements TourService {
                 .fromLocation(request.getFromLocation())
                 .toLocation(request.getToLocation())
                 .transportType(request.getTransportType())
+                .fromLongitude(request.getFromLongitude())
+                .fromLatitude(request.getFromLatitude())
+                .toLongitude(request.getToLongitude())
+                .toLatitude(request.getToLatitude())
+                .fromFeatureJson(request.getFromFeatureJson())
+                .toFeatureJson(request.getToFeatureJson())
                 .build();
     }
 
@@ -141,6 +153,12 @@ public class TourServiceImpl implements TourService {
                 .fromLocation(entity.getFromLocation())
                 .toLocation(entity.getToLocation())
                 .transportType(entity.getTransportType())
+                .fromLongitude(entity.getFromLongitude())
+                .fromLatitude(entity.getFromLatitude())
+                .toLongitude(entity.getToLongitude())
+                .toLatitude(entity.getToLatitude())
+                .fromFeatureJson(entity.getFromFeatureJson())
+                .toFeatureJson(entity.getToFeatureJson())
                 .distance(entity.getDistance())
                 .estimatedTime(entity.getEstimatedTime())
                 .routeInformation(entity.getRouteInformation())

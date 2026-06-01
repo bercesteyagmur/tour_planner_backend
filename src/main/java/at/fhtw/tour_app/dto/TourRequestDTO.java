@@ -33,11 +33,16 @@ public class TourRequestDTO {
 
     private TransportType transportType;
 
-    //temp
-    private Double distance;
+    private Double fromLongitude;
 
-    private Integer estimatedTime;
+    private Double fromLatitude;
 
-    private String routeInformation;
+    private Double toLongitude;
+
+    private Double toLatitude;
+
+    private String fromFeatureJson;
+
+    private String toFeatureJson;
 
 }

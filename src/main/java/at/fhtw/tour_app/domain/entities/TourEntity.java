@@ -50,6 +50,20 @@ public class TourEntity {
 
     private String toLocation;
 
+    private Double fromLongitude;
+
+    private Double fromLatitude;
+
+    private Double toLongitude;
+
+    private Double toLatitude;
+
+    @Column(columnDefinition = "TEXT")
+    private String fromFeatureJson;
+
+    @Column(columnDefinition = "TEXT")
+    private String toFeatureJson;
+
     private Double distance;
 
     private Integer estimatedTime;

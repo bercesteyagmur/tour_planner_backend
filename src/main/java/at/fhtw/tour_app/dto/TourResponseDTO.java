@@ -30,6 +30,18 @@ public class TourResponseDTO {
     // Destination location of the tour
     private String toLocation;
 
+    private Double fromLongitude;
+
+    private Double fromLatitude;
+
+    private Double toLongitude;
+
+    private Double toLatitude;
+
+    private String fromFeatureJson;
+
+    private String toFeatureJson;
+
     // Distance calculated via OpenRouteService API
     private Double distance;
 
