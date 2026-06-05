@@ -10,5 +10,11 @@ public interface OpenRouteServiceAgent {
 
     List<GeocodeFeatureDTO> geocode(String text);
 
-    RouteInfoDTO calculateRoute(String fromLocation, String toLocation, TransportType transportType);
+    RouteInfoDTO calculateRoute(
+            Double fromLongitude,
+            Double fromLatitude,
+            Double toLongitude,
+            Double toLatitude,
+            TransportType transportType
+    );
 }

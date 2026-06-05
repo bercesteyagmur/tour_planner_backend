@@ -121,8 +121,10 @@ public class TourServiceImpl implements TourService {
 
     private RouteInfoDTO calculateRouteInfo(TourRequestDTO request) {
         return openRouteServiceAgent.calculateRoute(
-                request.getFromLocation(),
-                request.getToLocation(),
+                request.getFromLongitude(),
+                request.getFromLatitude(),
+                request.getToLongitude(),
+                request.getToLatitude(),
                 request.getTransportType()
         );
     }

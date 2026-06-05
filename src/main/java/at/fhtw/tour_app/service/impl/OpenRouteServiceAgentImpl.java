@@ -1,6 +1,8 @@
 package at.fhtw.tour_app.service.impl;
 
 import at.fhtw.tour_app.client.OpenRouteClient;
+import at.fhtw.tour_app.client.dto.OpenRouteDirectionsRequest;
+import at.fhtw.tour_app.client.dto.OpenRouteDirectionsResponse;
 import at.fhtw.tour_app.client.dto.OpenRouteGeocodeResponse;
 import at.fhtw.tour_app.domain.enums.TransportType;
 import at.fhtw.tour_app.dto.GeocodeFeatureDTO;
@@ -60,15 +62,59 @@ public class OpenRouteServiceAgentImpl implements OpenRouteServiceAgent {
     }
 
     @Override
-    public RouteInfoDTO calculateRoute(String fromLocation, String toLocation, TransportType transportType) {
-        String profile = mapTransportTypeToProfile(transportType);
-        String apiKeyStatus = apiKey == null || apiKey.isBlank() ? "without API key" : "with API key";
+    public RouteInfoDTO calculateRoute(
+            Double fromLongitude,
+            Double fromLatitude,
+            Double toLongitude,
+            Double toLatitude,
+            TransportType transportType) {
 
-        // Next step: build an OpenRouteDirectionsRequest with coordinates and call openRouteClient.getDirections(...).
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new OpenRouteServiceException("OpenRouteService API key is not configured");
+        }
+
+        if (fromLongitude == null || fromLatitude == null || toLongitude == null || toLatitude == null) {
+            return RouteInfoDTO.builder()
+                    .distance(0.0)
+                    .estimatedTime(0)
+                    .routeInformation("Route calculation needs selected coordinates")
+                    .build();
+        }
+
+        String profile = mapTransportTypeToProfile(transportType);
+        OpenRouteDirectionsRequest request = OpenRouteDirectionsRequest.builder()
+                .coordinates(List.of(
+                        List.of(fromLongitude, fromLatitude),
+                        List.of(toLongitude, toLatitude)
+                ))
+                .build();
+
+        OpenRouteDirectionsResponse response;
+
+        try {
+            response = openRouteClient.getDirections(apiKey, profile, request);
+        } catch (FeignException exception) {
+            throw new OpenRouteServiceException("OpenRouteService directions request failed: " + exception.status());
+        }
+
+        if (response.getRoutes() == null || response.getRoutes().isEmpty()) {
+            throw new OpenRouteServiceException("OpenRouteService did not return a route");
+        }
+
+        OpenRouteDirectionsResponse.Route route = response.getRoutes().getFirst();
+        OpenRouteDirectionsResponse.Summary summary = route.getSummary();
+
+        double distanceInKm = summary == null || summary.getDistance() == null
+                ? 0.0
+                : summary.getDistance() / 1000;
+        int durationInMinutes = summary == null || summary.getDuration() == null
+                ? 0
+                : (int) Math.round(summary.getDuration() / 60);
+
         return RouteInfoDTO.builder()
-                .distance(0.0)
-                .estimatedTime(0)
-                .routeInformation("Route calculation is prepared for " + profile + " via " + baseUrl + " " + apiKeyStatus)
+                .distance(distanceInKm)
+                .estimatedTime(durationInMinutes)
+                .routeInformation(route.getGeometry())
                 .build();
     }
 
