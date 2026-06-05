@@ -68,6 +68,7 @@ public class TourEntity {
 
     private Integer estimatedTime;
 
+    @Column(columnDefinition = "TEXT")
     private String routeInformation;
 
     @Enumerated(EnumType.STRING)
