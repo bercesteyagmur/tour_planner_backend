@@ -14,4 +14,5 @@ import java.util.List;
 public class OpenRouteDirectionsRequest {
 
     private List<List<Double>> coordinates;
+    private Boolean instructions;
 }

@@ -87,6 +87,7 @@ public class OpenRouteServiceAgentImpl implements OpenRouteServiceAgent {
                         List.of(fromLongitude, fromLatitude),
                         List.of(toLongitude, toLatitude)
                 ))
+                .instructions(false)
                 .build();
 
         OpenRouteDirectionsResponse response;

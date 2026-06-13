@@ -3,6 +3,7 @@ package at.fhtw.tour_app.controller;
 import at.fhtw.tour_app.dto.TourLogRequestDTO;
 import at.fhtw.tour_app.dto.TourLogResponseDTO;
 import at.fhtw.tour_app.service.TourLogService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,7 +34,7 @@ public class TourLogController {
     @PostMapping
     public TourLogResponseDTO createLog(
             @PathVariable Long tourId,
-            @RequestBody TourLogRequestDTO request) {
+            @Valid @RequestBody TourLogRequestDTO request) {
 
         return tourLogService.createLog(tourId, request);
     }
@@ -42,7 +43,7 @@ public class TourLogController {
     public TourLogResponseDTO updateLog(
             @PathVariable Long tourId,
             @PathVariable Long logId,
-            @RequestBody TourLogRequestDTO request) {
+            @Valid @RequestBody TourLogRequestDTO request) {
 
         return tourLogService.updateLog(tourId, logId, request);
     }
