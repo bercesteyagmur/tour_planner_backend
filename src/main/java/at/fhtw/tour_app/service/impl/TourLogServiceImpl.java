@@ -9,6 +9,8 @@ import at.fhtw.tour_app.exception.TourNotFoundException;
 import at.fhtw.tour_app.repository.TourLogRepository;
 import at.fhtw.tour_app.repository.TourRepository;
 import at.fhtw.tour_app.service.TourLogService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -16,6 +18,8 @@ import java.util.List;
 
 @Service
 public class TourLogServiceImpl implements TourLogService {
+
+    private static final Logger logger = LoggerFactory.getLogger(TourLogServiceImpl.class);
 
     private final TourLogRepository tourLogRepository;
     private final TourRepository tourRepository;
@@ -27,6 +31,8 @@ public class TourLogServiceImpl implements TourLogService {
 
     @Override
     public List<TourLogResponseDTO> getLogsForTour(Long tourId) {
+        logger.info("Fetching all logs for tour with id: {}", tourId);
+
         findTourOrThrow(tourId);
 
         List<TourLogEntity> entities = tourLogRepository.findByTourId(tourId);
@@ -36,18 +42,26 @@ public class TourLogServiceImpl implements TourLogService {
             responses.add(mapToResponseDTO(entity));
         }
 
+        logger.info("Found {} log(s) for tour with id: {}", responses.size(), tourId);
+
         return responses;
     }
 
     @Override
     public TourLogResponseDTO getLogById(Long tourId, Long logId) {
+        logger.info("Looking for log with id {} in tour with id: {}", logId, tourId);
+
         TourLogEntity entity = findLogOrThrow(tourId, logId);
+
+        logger.info("Log with id {} was found in tour with id: {}", logId, tourId);
 
         return mapToResponseDTO(entity);
     }
 
     @Override
     public TourLogResponseDTO createLog(Long tourId, TourLogRequestDTO request) {
+        logger.info("Creating new log for tour with id: {}", tourId);
+
         TourEntity tour = findTourOrThrow(tourId);
 
         TourLogEntity entity = mapToEntity(request);
@@ -55,11 +69,15 @@ public class TourLogServiceImpl implements TourLogService {
 
         TourLogEntity savedEntity = tourLogRepository.save(entity);
 
+        logger.info("Log was created successfully with id: {} for tour with id: {}", savedEntity.getId(), tourId);
+
         return mapToResponseDTO(savedEntity);
     }
 
     @Override
     public TourLogResponseDTO updateLog(Long tourId, Long logId, TourLogRequestDTO request) {
+        logger.info("Updating log with id {} in tour with id: {}", logId, tourId);
+
         TourLogEntity existingLog = findLogOrThrow(tourId, logId);
 
         existingLog.setDate(request.getDate());
@@ -71,14 +89,19 @@ public class TourLogServiceImpl implements TourLogService {
 
         TourLogEntity savedLog = tourLogRepository.save(existingLog);
 
+        logger.info("Log with id {} was updated successfully", logId);
+
         return mapToResponseDTO(savedLog);
     }
 
     @Override
     public void deleteLog(Long tourId, Long logId) {
-        TourLogEntity existingLog = findLogOrThrow(tourId, logId);
+        logger.info("Deleting log with id {} from tour with id: {}", logId, tourId);
 
+        TourLogEntity existingLog = findLogOrThrow(tourId, logId);
         tourLogRepository.delete(existingLog);
+
+        logger.info("Log with id {} was deleted successfully", logId);
     }
 
     private TourEntity findTourOrThrow(Long tourId) {

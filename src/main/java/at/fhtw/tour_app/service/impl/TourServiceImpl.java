@@ -8,6 +8,8 @@ import at.fhtw.tour_app.exception.TourNotFoundException;
 import at.fhtw.tour_app.repository.TourRepository;
 import at.fhtw.tour_app.service.OpenRouteServiceAgent;
 import at.fhtw.tour_app.service.TourService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -17,6 +19,8 @@ import java.util.List;
 // @Service tells Spring to create an object (bean) of this class
 @Service
 public class TourServiceImpl implements TourService {
+
+    private static final Logger logger = LoggerFactory.getLogger(TourServiceImpl.class);
 
     // Repository is used to read and write tour data in the database
     private final TourRepository repository;
@@ -31,6 +35,8 @@ public class TourServiceImpl implements TourService {
     // Load all tours from the database
     @Override
     public List<TourResponseDTO> getAllTours() {
+        logger.info("Fetching all tours from the database");
+
         // First, load all TourEntity objects from the database
         List<TourEntity> entities = repository.findAll();
 
@@ -39,12 +45,13 @@ public class TourServiceImpl implements TourService {
 
         // Convert each entity into a response DTO
         for (TourEntity entity : entities) {
-
             TourResponseDTO dto = mapToResponseDTO(entity);
 
             // Add the mapped DTO to the result list
             responses.add(dto);
         }
+
+        logger.info("Found {} tour(s) in the database", responses.size());
 
         // Return the DTO list to the controller
         return responses;
@@ -55,6 +62,8 @@ public class TourServiceImpl implements TourService {
     // and returns a response DTO.
     @Override
     public TourResponseDTO createTour(TourRequestDTO request) {
+        logger.info("Creating new tour with name: {}", request.getName());
+
         // Convert the incoming request DTO into a JPA(database) entity
         TourEntity entity = mapToEntity(request);
         RouteInfoDTO routeInfo = calculateRouteInfo(request);
@@ -66,6 +75,8 @@ public class TourServiceImpl implements TourService {
         // Save the entity into PostgreSQL
         TourEntity savedEntity = repository.save(entity);
 
+        logger.info("Tour was created successfully with id: {}", savedEntity.getId());
+
         // Convert the saved entity back into a response DTO
         return mapToResponseDTO(savedEntity);
     }
@@ -73,7 +84,11 @@ public class TourServiceImpl implements TourService {
     // Loads one tour from the database by ID
     @Override
     public TourResponseDTO getTourById(Long id) {
+        logger.info("Looking for tour with id: {}", id);
+
         TourEntity entity = findTourOrThrow(id);
+
+        logger.info("Tour with id {} was found", id);
 
         return mapToResponseDTO(entity);
     }
@@ -81,6 +96,8 @@ public class TourServiceImpl implements TourService {
     // Updates an existing tour and saves the changed entity
     @Override
     public TourResponseDTO updateTour(Long id, TourRequestDTO request) {
+        logger.info("Updating tour with id: {}", id);
+
         TourEntity existingTour = findTourOrThrow(id);
 
         existingTour.setName(request.getName());
@@ -102,15 +119,20 @@ public class TourServiceImpl implements TourService {
 
         TourEntity savedTour = repository.save(existingTour);
 
+        logger.info("Tour with id {} was updated successfully", id);
+
         return mapToResponseDTO(savedTour);
     }
 
     // Deletes an existing tour from the database
     @Override
     public void deleteTour(Long id) {
-        TourEntity existingTour = findTourOrThrow(id);
+        logger.info("Deleting tour with id: {}", id);
 
+        TourEntity existingTour = findTourOrThrow(id);
         repository.delete(existingTour);
+
+        logger.info("Tour with id {} was deleted successfully", id);
     }
 
     // Helper method: loads a tour or fails with a clear message
@@ -165,7 +187,5 @@ public class TourServiceImpl implements TourService {
                 .estimatedTime(entity.getEstimatedTime())
                 .routeInformation(entity.getRouteInformation())
                 .build();
-
     }
-
 }

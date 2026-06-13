@@ -10,6 +10,8 @@ import at.fhtw.tour_app.dto.RouteInfoDTO;
 import at.fhtw.tour_app.exception.OpenRouteServiceException;
 import at.fhtw.tour_app.service.OpenRouteServiceAgent;
 import feign.FeignException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +21,8 @@ import java.util.List;
 
 @Service
 public class OpenRouteServiceAgentImpl implements OpenRouteServiceAgent {
+
+    private static final Logger logger = LoggerFactory.getLogger(OpenRouteServiceAgentImpl.class);
 
     private final OpenRouteClient openRouteClient;
     private final String baseUrl;
@@ -36,6 +40,8 @@ public class OpenRouteServiceAgentImpl implements OpenRouteServiceAgent {
 
     @Override
     public List<GeocodeFeatureDTO> geocode(String text) {
+        logger.info("Starting geocode request for text: {}", text);
+
         if (apiKey == null || apiKey.isBlank()) {
             throw new OpenRouteServiceException("OpenRouteService API key is not configured");
         }
@@ -45,6 +51,7 @@ public class OpenRouteServiceAgentImpl implements OpenRouteServiceAgent {
         try {
             response = openRouteClient.geocode(apiKey, text, 5);
         } catch (FeignException exception) {
+            logger.error("Geocode request failed for text: {}. Status: {}", text, exception.status());
             throw new OpenRouteServiceException("OpenRouteService geocoding request failed: " + exception.status());
         }
 
@@ -57,6 +64,8 @@ public class OpenRouteServiceAgentImpl implements OpenRouteServiceAgent {
         for (OpenRouteGeocodeResponse.Feature feature : response.getFeatures()) {
             results.add(mapToGeocodeFeatureDTO(feature));
         }
+
+        logger.info("Geocode request was successful. Found {} result(s) for text: {}", results.size(), text);
 
         return results;
     }
@@ -82,6 +91,10 @@ public class OpenRouteServiceAgentImpl implements OpenRouteServiceAgent {
         }
 
         String profile = mapTransportTypeToProfile(transportType);
+
+        logger.info("Starting route calculation from [{}, {}] to [{}, {}] with transport type: {}",
+                fromLongitude, fromLatitude, toLongitude, toLatitude, transportType);
+
         OpenRouteDirectionsRequest request = OpenRouteDirectionsRequest.builder()
                 .coordinates(List.of(
                         List.of(fromLongitude, fromLatitude),
@@ -95,6 +108,7 @@ public class OpenRouteServiceAgentImpl implements OpenRouteServiceAgent {
         try {
             response = openRouteClient.getDirections(apiKey, profile, request);
         } catch (FeignException exception) {
+            logger.error("Route calculation failed for transport type: {}. Status: {}", transportType, exception.status());
             throw new OpenRouteServiceException("OpenRouteService directions request failed: " + exception.status());
         }
 
@@ -111,6 +125,8 @@ public class OpenRouteServiceAgentImpl implements OpenRouteServiceAgent {
         int durationInMinutes = summary == null || summary.getDuration() == null
                 ? 0
                 : (int) Math.round(summary.getDuration() / 60);
+
+        logger.info("Route calculation was successful. Distance: {} km, Duration: {} min", distanceInKm, durationInMinutes);
 
         return RouteInfoDTO.builder()
                 .distance(distanceInKm)
