@@ -2,26 +2,33 @@ package at.fhtw.tour_app.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 // Marks this class as a Spring configuration class
 @Configuration
 public class CorsConfig {
-    // Registers a global CORS configuration bean
+
+    // Spring Security's .cors(Customizer.withDefaults()) looks for a CorsConfigurationSource bean
+    // This bean tells Spring Security to allow requests from the Angular frontend
     @Bean
-    public WebMvcConfigurer corsConfigurer() {
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
 
-        return new WebMvcConfigurer() {
+        // Only allow requests from the Angular frontend
+        config.setAllowedOrigins(List.of("http://localhost:4200"));
 
-            @Override
-            public void addCorsMappings(CorsRegistry registry) {
+        // Allow all HTTP methods (GET, POST, PUT, DELETE, OPTIONS)
+        config.setAllowedMethods(List.of("*"));
 
-                registry.addMapping("/**")
-                        .allowedOrigins("http://localhost:4200")
-                        .allowedMethods("*")
-                        .allowedHeaders("*");
-            }
-        };
+        // Allow all headers including the Authorization header (needed for JWT Bearer tokens)
+        config.setAllowedHeaders(List.of("*"));
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
     }
 }

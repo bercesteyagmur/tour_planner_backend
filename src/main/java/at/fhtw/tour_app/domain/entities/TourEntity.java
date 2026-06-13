@@ -74,4 +74,10 @@ public class TourEntity {
     @Enumerated(EnumType.STRING)
     private TransportType transportType;
 
+    // Each tour belongs to exactly one user
+    // user_id column in the database links to the users table
+    @ManyToOne
+    @JoinColumn(name = "user_id")
+    private UserEntity user;
+
 }

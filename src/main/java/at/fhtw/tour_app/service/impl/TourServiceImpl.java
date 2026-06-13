@@ -1,6 +1,7 @@
 package at.fhtw.tour_app.service.impl;
 
 import at.fhtw.tour_app.domain.entities.TourEntity;
+import at.fhtw.tour_app.domain.entities.UserEntity;
 import at.fhtw.tour_app.dto.RouteInfoDTO;
 import at.fhtw.tour_app.dto.TourResponseDTO;
 import at.fhtw.tour_app.dto.TourRequestDTO;
@@ -32,28 +33,20 @@ public class TourServiceImpl implements TourService {
         this.openRouteServiceAgent = openRouteServiceAgent;
     }
 
-    // Load all tours from the database
+    // Load only the tours that belong to the logged-in user
     @Override
-    public List<TourResponseDTO> getAllTours() {
-        logger.info("Fetching all tours from the database");
+    public List<TourResponseDTO> getAllTours(UserEntity user) {
+        logger.info("Fetching all tours for user: {}", user.getUsername());
 
-        // First, load all TourEntity objects from the database
-        List<TourEntity> entities = repository.findAll();
+        List<TourEntity> entities = repository.findByUser(user);
 
-        // Create a new list that will contain the mapped DTOs
         List<TourResponseDTO> responses = new ArrayList<>();
-
-        // Convert each entity into a response DTO
         for (TourEntity entity : entities) {
-            TourResponseDTO dto = mapToResponseDTO(entity);
-
-            // Add the mapped DTO to the result list
-            responses.add(dto);
+            responses.add(mapToResponseDTO(entity));
         }
 
-        logger.info("Found {} tour(s) in the database", responses.size());
+        logger.info("Found {} tour(s) for user: {}", responses.size(), user.getUsername());
 
-        // Return the DTO list to the controller
         return responses;
     }
 
@@ -61,13 +54,16 @@ public class TourServiceImpl implements TourService {
     // saves it to the database,
     // and returns a response DTO.
     @Override
-    public TourResponseDTO createTour(TourRequestDTO request) {
+    public TourResponseDTO createTour(TourRequestDTO request, UserEntity user) {
         logger.info("Creating new tour with name: {}", request.getName());
 
-        // Convert the incoming request DTO into a JPA(database) entity
+        // Convert the incoming request DTO into a JPA (database) entity
         TourEntity entity = mapToEntity(request);
-        RouteInfoDTO routeInfo = calculateRouteInfo(request);
 
+        // Link the tour to the logged-in user
+        entity.setUser(user);
+
+        RouteInfoDTO routeInfo = calculateRouteInfo(request);
         entity.setDistance(routeInfo.getDistance());
         entity.setEstimatedTime(routeInfo.getEstimatedTime());
         entity.setRouteInformation(routeInfo.getRouteInformation());
@@ -77,16 +73,16 @@ public class TourServiceImpl implements TourService {
 
         logger.info("Tour was created successfully with id: {}", savedEntity.getId());
 
-        // Convert the saved entity back into a response DTO
         return mapToResponseDTO(savedEntity);
     }
 
     // Loads one tour from the database by ID
+    // Only returns the tour if it belongs to the logged-in user
     @Override
-    public TourResponseDTO getTourById(Long id) {
+    public TourResponseDTO getTourById(Long id, UserEntity user) {
         logger.info("Looking for tour with id: {}", id);
 
-        TourEntity entity = findTourOrThrow(id);
+        TourEntity entity = findTourOrThrow(id, user);
 
         logger.info("Tour with id {} was found", id);
 
@@ -94,11 +90,12 @@ public class TourServiceImpl implements TourService {
     }
 
     // Updates an existing tour and saves the changed entity
+    // Only updates the tour if it belongs to the logged-in user
     @Override
-    public TourResponseDTO updateTour(Long id, TourRequestDTO request) {
+    public TourResponseDTO updateTour(Long id, TourRequestDTO request, UserEntity user) {
         logger.info("Updating tour with id: {}", id);
 
-        TourEntity existingTour = findTourOrThrow(id);
+        TourEntity existingTour = findTourOrThrow(id, user);
 
         existingTour.setName(request.getName());
         existingTour.setDescription(request.getDescription());
@@ -125,19 +122,21 @@ public class TourServiceImpl implements TourService {
     }
 
     // Deletes an existing tour from the database
+    // Only deletes the tour if it belongs to the logged-in user
     @Override
-    public void deleteTour(Long id) {
+    public void deleteTour(Long id, UserEntity user) {
         logger.info("Deleting tour with id: {}", id);
 
-        TourEntity existingTour = findTourOrThrow(id);
+        TourEntity existingTour = findTourOrThrow(id, user);
         repository.delete(existingTour);
 
         logger.info("Tour with id {} was deleted successfully", id);
     }
 
-    // Helper method: loads a tour or fails with a clear message
-    private TourEntity findTourOrThrow(Long id) {
-        return repository.findById(id)
+    // Helper method: loads a tour only if it belongs to the given user
+    // If the tour does not exist or belongs to another user, throws TourNotFoundException
+    private TourEntity findTourOrThrow(Long id, UserEntity user) {
+        return repository.findByIdAndUser(id, user)
                 .orElseThrow(() -> new TourNotFoundException(id));
     }
 

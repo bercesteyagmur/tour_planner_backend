@@ -1,5 +1,6 @@
 package at.fhtw.tour_app.service;
 
+import at.fhtw.tour_app.domain.entities.UserEntity;
 import at.fhtw.tour_app.dto.TourLogRequestDTO;
 import at.fhtw.tour_app.dto.TourLogResponseDTO;
 
@@ -7,13 +8,13 @@ import java.util.List;
 
 public interface TourLogService {
 
-    List<TourLogResponseDTO> getLogsForTour(Long tourId);
+    List<TourLogResponseDTO> getLogsForTour(Long tourId, UserEntity user);
 
-    TourLogResponseDTO getLogById(Long tourId, Long logId);
+    TourLogResponseDTO getLogById(Long tourId, Long logId, UserEntity user);
 
-    TourLogResponseDTO createLog(Long tourId, TourLogRequestDTO request);
+    TourLogResponseDTO createLog(Long tourId, TourLogRequestDTO request, UserEntity user);
 
-    TourLogResponseDTO updateLog(Long tourId, Long logId, TourLogRequestDTO request);
+    TourLogResponseDTO updateLog(Long tourId, Long logId, TourLogRequestDTO request, UserEntity user);
 
-    void deleteLog(Long tourId, Long logId);
+    void deleteLog(Long tourId, Long logId, UserEntity user);
 }
