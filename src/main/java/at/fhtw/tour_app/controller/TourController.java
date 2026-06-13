@@ -35,6 +35,14 @@ public class TourController {
         return tourService.getAllTours(user);
     }
 
+    // SEARCH tours by keyword
+    // Example: GET /api/tours/search?q=vienna
+    @GetMapping("/search")
+    public List<TourResponseDTO> searchTours(@RequestParam String q, @AuthenticationPrincipal Jwt jwt) {
+        UserEntity user = userSyncService.syncUser(jwt);
+        return tourService.searchTours(q, user);
+    }
+
     // GET one tour by ID
     @GetMapping("/{id}")
     public TourResponseDTO getTourById(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {

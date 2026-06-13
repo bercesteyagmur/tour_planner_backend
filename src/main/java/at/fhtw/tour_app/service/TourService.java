@@ -22,4 +22,7 @@ public interface TourService {
 
     // Deletes an existing tour - only if it belongs to the given user
     void deleteTour(Long id, UserEntity user);
+
+    // Search tours by keyword across tour fields and tour log comments
+    List<TourResponseDTO> searchTours(String query, UserEntity user);
 }

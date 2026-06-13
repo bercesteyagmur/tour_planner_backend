@@ -133,6 +133,23 @@ public class TourServiceImpl implements TourService {
         logger.info("Tour with id {} was deleted successfully", id);
     }
 
+    // Search tours by keyword - delegates to the repository query
+    @Override
+    public List<TourResponseDTO> searchTours(String query, UserEntity user) {
+        logger.info("Searching tours for user: {} with query: {}", user.getUsername(), query);
+
+        List<TourEntity> results = repository.search(query, user);
+
+        List<TourResponseDTO> responses = new ArrayList<>();
+        for (TourEntity entity : results) {
+            responses.add(mapToResponseDTO(entity));
+        }
+
+        logger.info("Search found {} tour(s) for query: {}", responses.size(), query);
+
+        return responses;
+    }
+
     // Helper method: loads a tour only if it belongs to the given user
     // If the tour does not exist or belongs to another user, throws TourNotFoundException
     private TourEntity findTourOrThrow(Long id, UserEntity user) {
