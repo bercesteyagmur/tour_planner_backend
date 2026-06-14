@@ -1,86 +1,29 @@
 services:
 
-  # ─── Tour Planner Database ──────────────────────────────────────────────────
+  # This service starts a PostgreSQL database
+  # The database stores all tours, tour logs, and users
   postgres:
     image: postgres:17
     container_name: tourplanner-postgres
+
+    # Load environment variables from the .env file
+    env_file:
+      - .env
+
+    # Set the database name, user, and password from the .env file
     environment:
       POSTGRES_DB: swendb
-      POSTGRES_USER: touruser
-      POSTGRES_PASSWORD: 1234
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+
+    # Make the database available on port 5433 on your computer
     ports:
       - "5433:5432"
+
+    # Save the database data so it is not lost when the container stops
     volumes:
       - tourplanner_postgres_data:/var/lib/postgresql/data
 
-  # ─── Authentik Database ─────────────────────────────────────────────────────
-  authentik-postgres:
-    image: postgres:17-alpine
-    container_name: authentik-postgres
-    environment:
-      POSTGRES_DB: authentik
-      POSTGRES_USER: authentik
-      POSTGRES_PASSWORD: authentik
-    volumes:
-      - authentik_postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U authentik"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  # ─── Authentik Redis (required by Authentik for caching) ────────────────────
-  authentik-redis:
-    image: redis:alpine
-    container_name: authentik-redis
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  # ─── Authentik Server (handles login, registration, OIDC) ───────────────────
-  authentik-server:
-    image: ghcr.io/goauthentik/server:2024.12.3
-    container_name: authentik-server
-    command: server
-    environment:
-      AUTHENTIK_REDIS__HOST: authentik-redis
-      AUTHENTIK_POSTGRESQL__HOST: authentik-postgres
-      AUTHENTIK_POSTGRESQL__USER: authentik
-      AUTHENTIK_POSTGRESQL__NAME: authentik
-      AUTHENTIK_POSTGRESQL__PASSWORD: authentik
-      # Change this secret key before using in production!
-      AUTHENTIK_SECRET_KEY: "change-me-to-a-long-random-string-before-use"
-      AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
-    ports:
-      - "9000:9000"
-      - "9443:9443"
-    depends_on:
-      authentik-postgres:
-        condition: service_healthy
-      authentik-redis:
-        condition: service_healthy
-
-  # ─── Authentik Worker (handles background tasks like email sending) ──────────
-  authentik-worker:
-    image: ghcr.io/goauthentik/server:2024.12.3
-    container_name: authentik-worker
-    command: worker
-    environment:
-      AUTHENTIK_REDIS__HOST: authentik-redis
-      AUTHENTIK_POSTGRESQL__HOST: authentik-postgres
-      AUTHENTIK_POSTGRESQL__USER: authentik
-      AUTHENTIK_POSTGRESQL__NAME: authentik
-      AUTHENTIK_POSTGRESQL__PASSWORD: authentik
-      AUTHENTIK_SECRET_KEY: "change-me-to-a-long-random-string-before-use"
-      AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
-    depends_on:
-      authentik-postgres:
-        condition: service_healthy
-      authentik-redis:
-        condition: service_healthy
-
+# Named volume to persist database data
 volumes:
   tourplanner_postgres_data:
-  authentik_postgres_data:
