@@ -31,6 +31,11 @@ public class TourLogServiceImpl implements TourLogService {
     }
 
     @Override
+    public List<TourLogEntity> getLogEntitiesForTour(Long tourId) {
+        return tourLogRepository.findByTourId(tourId);
+    }
+
+    @Override
     public List<TourLogResponseDTO> getLogsForTour(Long tourId, UserEntity user) {
         logger.info("Fetching all logs for tour with id: {}", tourId);
 

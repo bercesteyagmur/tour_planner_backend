@@ -1,7 +1,6 @@
 package at.fhtw.tour_app.service;
 
 import at.fhtw.tour_app.domain.entities.TourLogEntity;
-import at.fhtw.tour_app.repository.TourLogRepository;
 import at.fhtw.tour_app.repository.TourRepository;
 import at.fhtw.tour_app.service.impl.TourServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,9 +20,9 @@ class TourServiceImplTest {
     @BeforeEach
     void setUp() {
         TourRepository tourRepository = Mockito.mock(TourRepository.class);
-        TourLogRepository tourLogRepository = Mockito.mock(TourLogRepository.class);
+        TourLogService tourLogService = Mockito.mock(TourLogService.class);
         OpenRouteServiceAgent openRouteServiceAgent = Mockito.mock(OpenRouteServiceAgent.class);
-        service = new TourServiceImpl(tourRepository, tourLogRepository, openRouteServiceAgent);
+        service = new TourServiceImpl(tourRepository, tourLogService, openRouteServiceAgent);
     }
 
     // --- Popularity tests ---

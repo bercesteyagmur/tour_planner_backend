@@ -7,9 +7,9 @@ import at.fhtw.tour_app.dto.RouteInfoDTO;
 import at.fhtw.tour_app.dto.TourResponseDTO;
 import at.fhtw.tour_app.dto.TourRequestDTO;
 import at.fhtw.tour_app.exception.TourNotFoundException;
-import at.fhtw.tour_app.repository.TourLogRepository;
 import at.fhtw.tour_app.repository.TourRepository;
 import at.fhtw.tour_app.service.OpenRouteServiceAgent;
+import at.fhtw.tour_app.service.TourLogService;
 import at.fhtw.tour_app.service.TourService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,13 +27,13 @@ public class TourServiceImpl implements TourService {
 
     // Repository is used to read and write tour data in the database
     private final TourRepository repository;
-    private final TourLogRepository tourLogRepository;
+    private final TourLogService tourLogService;
     private final OpenRouteServiceAgent openRouteServiceAgent;
 
     // Constructor Injection
-    public TourServiceImpl(TourRepository repository, TourLogRepository tourLogRepository, OpenRouteServiceAgent openRouteServiceAgent) {
+    public TourServiceImpl(TourRepository repository, TourLogService tourLogService, OpenRouteServiceAgent openRouteServiceAgent) {
         this.repository = repository;
-        this.tourLogRepository = tourLogRepository;
+        this.tourLogService = tourLogService;
         this.openRouteServiceAgent = openRouteServiceAgent;
     }
 
@@ -222,8 +222,8 @@ public class TourServiceImpl implements TourService {
     // Helper method: converts a database entity into data sent back to the frontend
     // Also loads tour logs to calculate popularity and child-friendliness
     private TourResponseDTO mapToResponseDTO(TourEntity entity) {
-        // Load all logs for this tour from the database
-        List<TourLogEntity> logs = tourLogRepository.findByTourId(entity.getId());
+        // Load all logs for this tour through the service layer
+        List<TourLogEntity> logs = tourLogService.getLogEntitiesForTour(entity.getId());
 
         return TourResponseDTO.builder()
                 .id(entity.getId())
