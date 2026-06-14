@@ -21,11 +21,11 @@ public class CorsConfig {
         // Only allow requests from the Angular frontend
         config.setAllowedOrigins(List.of("http://localhost:4200"));
 
-        // Allow all HTTP methods (GET, POST, PUT, DELETE, OPTIONS)
-        config.setAllowedMethods(List.of("*"));
+        // Allow these HTTP methods from the frontend
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
 
-        // Allow all headers including the Authorization header (needed for JWT Bearer tokens)
-        config.setAllowedHeaders(List.of("*"));
+        // Allow the Authorization header (needed for JWT) and Content-Type
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

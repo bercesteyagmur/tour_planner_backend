@@ -1,11 +1,13 @@
 package at.fhtw.tour_app.service.impl;
 
 import at.fhtw.tour_app.domain.entities.TourEntity;
+import at.fhtw.tour_app.domain.entities.TourLogEntity;
 import at.fhtw.tour_app.domain.entities.UserEntity;
 import at.fhtw.tour_app.dto.RouteInfoDTO;
 import at.fhtw.tour_app.dto.TourResponseDTO;
 import at.fhtw.tour_app.dto.TourRequestDTO;
 import at.fhtw.tour_app.exception.TourNotFoundException;
+import at.fhtw.tour_app.repository.TourLogRepository;
 import at.fhtw.tour_app.repository.TourRepository;
 import at.fhtw.tour_app.service.OpenRouteServiceAgent;
 import at.fhtw.tour_app.service.TourService;
@@ -25,11 +27,13 @@ public class TourServiceImpl implements TourService {
 
     // Repository is used to read and write tour data in the database
     private final TourRepository repository;
+    private final TourLogRepository tourLogRepository;
     private final OpenRouteServiceAgent openRouteServiceAgent;
 
     // Constructor Injection
-    public TourServiceImpl(TourRepository repository, OpenRouteServiceAgent openRouteServiceAgent) {
+    public TourServiceImpl(TourRepository repository, TourLogRepository tourLogRepository, OpenRouteServiceAgent openRouteServiceAgent) {
         this.repository = repository;
+        this.tourLogRepository = tourLogRepository;
         this.openRouteServiceAgent = openRouteServiceAgent;
     }
 
@@ -185,7 +189,11 @@ public class TourServiceImpl implements TourService {
     }
 
     // Helper method: converts a database entity into data sent back to the frontend
+    // Also loads tour logs to calculate popularity and child-friendliness
     private TourResponseDTO mapToResponseDTO(TourEntity entity) {
+        // Load all logs for this tour from the database
+        List<TourLogEntity> logs = tourLogRepository.findByTourId(entity.getId());
+
         return TourResponseDTO.builder()
                 .id(entity.getId())
                 .name(entity.getName())
@@ -202,6 +210,53 @@ public class TourServiceImpl implements TourService {
                 .distance(entity.getDistance())
                 .estimatedTime(entity.getEstimatedTime())
                 .routeInformation(entity.getRouteInformation())
+                .popularity(calculatePopularity(logs))
+                .childFriendliness(calculateChildFriendliness(logs))
                 .build();
+    }
+
+    // Popularity = number of tour logs
+    // More logs means the tour is more popular
+    public int calculatePopularity(List<TourLogEntity> logs) {
+        return logs.size();
+    }
+
+    // Child-friendliness score from 1 to 5
+    // Start with 5 and subtract 1 point for each difficult condition
+    public int calculateChildFriendliness(List<TourLogEntity> logs) {
+        // If there are no logs, we do not know anything about the tour
+        // So we give the maximum score
+        if (logs.isEmpty()) {
+            return 5;
+        }
+
+        // Calculate the average difficulty, distance, and time from all logs
+        double totalDifficulty = 0;
+        double totalDistance = 0;
+        double totalTime = 0;
+
+        for (TourLogEntity log : logs) {
+            totalDifficulty += (log.getDifficulty() != null) ? log.getDifficulty() : 0;
+            totalDistance += (log.getTotalDistance() != null) ? log.getTotalDistance() : 0;
+            totalTime += (log.getTotalTime() != null) ? log.getTotalTime() : 0;
+        }
+
+        int count = logs.size();
+        double avgDifficulty = totalDifficulty / count;
+        double avgDistance = totalDistance / count;
+        double avgTime = totalTime / count;
+
+        // Start with 5 points
+        int score = 5;
+
+        // Reduce score for hard conditions
+        if (avgDifficulty > 3) score--;
+        if (avgDistance > 10) score--;
+        if (avgTime > 120) score--;
+
+        // Never go below 1
+        if (score < 1) score = 1;
+
+        return score;
     }
 }

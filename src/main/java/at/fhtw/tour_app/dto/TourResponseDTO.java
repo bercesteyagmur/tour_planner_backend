@@ -55,4 +55,10 @@ public class TourResponseDTO {
     // Selected transport type for the tour
     private TransportType transportType;
 
+    // Number of tour logs - calculated automatically, not stored in database
+    private Integer popularity;
+
+    // Child-friendliness score from 1 to 5 - calculated automatically, not stored in database
+    private Integer childFriendliness;
+
 }
