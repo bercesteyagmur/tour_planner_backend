@@ -18,13 +18,9 @@ public class UserEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // The "sub" claim from the JWT - Authentik's unique ID for this user
-    // We use this to find the user in our database when they log in
     @Column(unique = true, nullable = false)
-    private String authentikId;
-
-    @Column(nullable = false)
     private String username;
 
-    private String email;
+    @Column(nullable = false)
+    private String password;
 }

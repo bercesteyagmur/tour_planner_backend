@@ -7,6 +7,5 @@ import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
 
-    // Find a user by their Authentik ID (the "sub" claim from the JWT)
-    Optional<UserEntity> findByAuthentikId(String authentikId);
+    Optional<UserEntity> findByUsername(String username);
 }
