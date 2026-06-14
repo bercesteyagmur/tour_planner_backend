@@ -137,16 +137,47 @@ public class TourServiceImpl implements TourService {
         logger.info("Tour with id {} was deleted successfully", id);
     }
 
-    // Search tours by keyword - delegates to the repository query
+    // Search tours by keyword
+    // First searches in the database (name, description, locations, tour log fields)
+    // Then also checks computed attributes (popularity, childFriendliness) in Java
     @Override
     public List<TourResponseDTO> searchTours(String query, UserEntity user) {
         logger.info("Searching tours for user: {} with query: {}", user.getUsername(), query);
 
-        List<TourEntity> results = repository.search(query, user);
+        // Step 1: get results from the database search
+        List<TourEntity> dbResults = repository.search(query, user);
 
+        // Step 2: convert to response DTOs (this also calculates popularity and childFriendliness)
         List<TourResponseDTO> responses = new ArrayList<>();
-        for (TourEntity entity : results) {
+        for (TourEntity entity : dbResults) {
             responses.add(mapToResponseDTO(entity));
+        }
+
+        // Step 3: also check all tours for matching computed attributes
+        // For example: searching "popular" matches tours with popularity = "Popular"
+        // Searching "child" or "friendly" matches tours with childFriendliness = "Child Friendly"
+        String lowerQuery = query.toLowerCase();
+        List<TourEntity> allTours = repository.findByUser(user);
+        for (TourEntity entity : allTours) {
+            TourResponseDTO dto = mapToResponseDTO(entity);
+
+            // Use toLowerCase so that searching "popular" also matches "Popular"
+            boolean matchesPopularity = dto.getPopularity().toLowerCase().contains(lowerQuery);
+            boolean matchesChildFriendliness = dto.getChildFriendliness().toLowerCase().contains(lowerQuery);
+
+            if (matchesPopularity || matchesChildFriendliness) {
+                // Only add the tour if it is not already in the results list
+                boolean alreadyAdded = false;
+                for (TourResponseDTO existing : responses) {
+                    if (existing.getId().equals(dto.getId())) {
+                        alreadyAdded = true;
+                        break;
+                    }
+                }
+                if (!alreadyAdded) {
+                    responses.add(dto);
+                }
+            }
         }
 
         logger.info("Search found {} tour(s) for query: {}", responses.size(), query);
@@ -215,19 +246,20 @@ public class TourServiceImpl implements TourService {
                 .build();
     }
 
-    // Popularity = number of tour logs
-    // More logs means the tour is more popular
-    public int calculatePopularity(List<TourLogEntity> logs) {
-        return logs.size();
+    // Returns "Popular" if the tour has 3 or more logs, otherwise "Not Popular"
+    public String calculatePopularity(List<TourLogEntity> logs) {
+        if (logs.size() >= 3) {
+            return "Popular";
+        }
+        return "Not Popular";
     }
 
-    // Child-friendliness score from 1 to 5
-    // Start with 5 and subtract 1 point for each difficult condition
-    public int calculateChildFriendliness(List<TourLogEntity> logs) {
+    // Returns "Child Friendly" if the tour is easy enough for children
+    // A tour is child friendly if: average difficulty <= 3, distance <= 11 km, time <= 120 min
+    public String calculateChildFriendliness(List<TourLogEntity> logs) {
         // If there are no logs, we do not know anything about the tour
-        // So we give the maximum score
         if (logs.isEmpty()) {
-            return 5;
+            return "Child Friendly";
         }
 
         // Calculate the average difficulty, distance, and time from all logs
@@ -246,17 +278,11 @@ public class TourServiceImpl implements TourService {
         double avgDistance = totalDistance / count;
         double avgTime = totalTime / count;
 
-        // Start with 5 points
-        int score = 5;
+        // All three conditions must be met for a tour to be child friendly
+        if (avgDifficulty <= 3 && avgDistance <= 11 && avgTime <= 120) {
+            return "Child Friendly";
+        }
 
-        // Reduce score for hard conditions
-        if (avgDifficulty > 3) score--;
-        if (avgDistance > 10) score--;
-        if (avgTime > 120) score--;
-
-        // Never go below 1
-        if (score < 1) score = 1;
-
-        return score;
+        return "Not Child Friendly";
     }
 }

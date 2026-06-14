@@ -29,103 +29,103 @@ class TourServiceImplTest {
     // --- Popularity tests ---
 
     @Test
-    void popularity_noLogs_returnsZero() {
-        // A tour with no logs has popularity 0
-        int result = service.calculatePopularity(List.of());
-        assertEquals(0, result);
+    void popularity_noLogs_returnsNotPopular() {
+        // 0 logs -> Not Popular
+        String result = service.calculatePopularity(List.of());
+        assertEquals("Not Popular", result);
     }
 
     @Test
-    void popularity_threeLogs_returnsThree() {
-        // A tour with 3 logs has popularity 3
-        List<TourLogEntity> logs = List.of(
-                new TourLogEntity(),
-                new TourLogEntity(),
-                new TourLogEntity()
-        );
-        int result = service.calculatePopularity(logs);
-        assertEquals(3, result);
+    void popularity_twoLogs_returnsNotPopular() {
+        // 2 logs -> Not Popular (threshold is 3)
+        List<TourLogEntity> logs = List.of(new TourLogEntity(), new TourLogEntity());
+        String result = service.calculatePopularity(logs);
+        assertEquals("Not Popular", result);
     }
 
     @Test
-    void popularity_sevenLogs_returnsSeven() {
-        // A tour with 7 logs has popularity 7
+    void popularity_threeLogs_returnsPopular() {
+        // 3 logs -> Popular
+        List<TourLogEntity> logs = List.of(
+                new TourLogEntity(), new TourLogEntity(), new TourLogEntity()
+        );
+        String result = service.calculatePopularity(logs);
+        assertEquals("Popular", result);
+    }
+
+    @Test
+    void popularity_fiveLogs_returnsPopular() {
+        // 5 logs -> Popular
         List<TourLogEntity> logs = List.of(
                 new TourLogEntity(), new TourLogEntity(), new TourLogEntity(),
-                new TourLogEntity(), new TourLogEntity(), new TourLogEntity(),
-                new TourLogEntity()
+                new TourLogEntity(), new TourLogEntity()
         );
-        int result = service.calculatePopularity(logs);
-        assertEquals(7, result);
+        String result = service.calculatePopularity(logs);
+        assertEquals("Popular", result);
     }
 
     // --- Child-friendliness tests ---
 
     @Test
-    void childFriendliness_noLogs_returnsFive() {
-        // No logs = unknown tour = give maximum score
-        int result = service.calculateChildFriendliness(List.of());
-        assertEquals(5, result);
+    void childFriendliness_noLogs_returnsChildFriendly() {
+        // No logs = unknown tour = assume child friendly
+        String result = service.calculateChildFriendliness(List.of());
+        assertEquals("Child Friendly", result);
     }
 
     @Test
-    void childFriendliness_easyTour_returnsFive() {
-        // Easy tour: low difficulty, short distance, short time -> score stays at 5
+    void childFriendliness_easyTour_returnsChildFriendly() {
+        // Easy tour: difficulty=2, distance=5km, time=60min -> all conditions met
         TourLogEntity log = new TourLogEntity();
         log.setDifficulty(2);
-        log.setTotalDistance(4.0);
-        log.setTotalTime(45);
+        log.setTotalDistance(5.0);
+        log.setTotalTime(60);
 
-        int result = service.calculateChildFriendliness(List.of(log));
-        assertEquals(5, result);
+        String result = service.calculateChildFriendliness(List.of(log));
+        assertEquals("Child Friendly", result);
     }
 
     @Test
-    void childFriendliness_hardTour_returnsTwo() {
-        // Hard tour: high difficulty, long distance, long time -> score goes down by 3 -> 5-3=2
+    void childFriendliness_hardTour_returnsNotChildFriendly() {
+        // Hard tour: difficulty=5, distance=20km, time=180min -> no condition met
         TourLogEntity log = new TourLogEntity();
         log.setDifficulty(5);
         log.setTotalDistance(20.0);
         log.setTotalTime(180);
 
-        int result = service.calculateChildFriendliness(List.of(log));
-        assertEquals(2, result);
+        String result = service.calculateChildFriendliness(List.of(log));
+        assertEquals("Not Child Friendly", result);
     }
 
     @Test
-    void childFriendliness_hardTour_neverGoesBelowOne() {
-        // Even with all bad conditions, score should never go below 1
-        // But with only 3 penalties possible (difficulty, distance, time), minimum is 5-3=2
-        // To test the floor we need a scenario that would give 0 — not possible with 3 conditions
-        // Instead, we verify that a tour with all conditions bad gives at least 1
+    void childFriendliness_highDifficultyOnly_returnsNotChildFriendly() {
+        // Only difficulty is too high -> not child friendly
         TourLogEntity log = new TourLogEntity();
         log.setDifficulty(5);
-        log.setTotalDistance(50.0);
-        log.setTotalTime(300);
+        log.setTotalDistance(5.0);
+        log.setTotalTime(60);
 
-        int result = service.calculateChildFriendliness(List.of(log));
-        // 5 - 1 (difficulty) - 1 (distance) - 1 (time) = 2, which is already >= 1
-        assertEquals(2, result);
+        String result = service.calculateChildFriendliness(List.of(log));
+        assertEquals("Not Child Friendly", result);
     }
 
     @Test
-    void childFriendliness_mixedLogs_returnsCorrectScore() {
-        // Two logs: one easy, one hard -> averages are moderate
-        // avg difficulty = (2 + 4) / 2 = 3.0 -> not > 3 -> no penalty
-        // avg distance = (4 + 20) / 2 = 12.0 -> > 10 -> -1
-        // avg time = (45 + 180) / 2 = 112.5 -> not > 120 -> no penalty
-        // score = 5 - 1 = 4
+    void childFriendliness_mixedLogs_returnsCorrectLabel() {
+        // Two logs: avg difficulty = (2+4)/2 = 3.0 <= 3 ok
+        //           avg distance = (5+17)/2 = 11.0 <= 11 ok
+        //           avg time = (60+180)/2 = 120 <= 120 ok
+        // -> all conditions met -> Child Friendly
         TourLogEntity easy = new TourLogEntity();
         easy.setDifficulty(2);
-        easy.setTotalDistance(4.0);
-        easy.setTotalTime(45);
+        easy.setTotalDistance(5.0);
+        easy.setTotalTime(60);
 
         TourLogEntity hard = new TourLogEntity();
         hard.setDifficulty(4);
-        hard.setTotalDistance(20.0);
+        hard.setTotalDistance(17.0);
         hard.setTotalTime(180);
 
-        int result = service.calculateChildFriendliness(List.of(easy, hard));
-        assertEquals(4, result);
+        String result = service.calculateChildFriendliness(List.of(easy, hard));
+        assertEquals("Child Friendly", result);
     }
 }
