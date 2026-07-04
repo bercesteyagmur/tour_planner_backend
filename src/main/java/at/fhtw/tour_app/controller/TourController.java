@@ -2,6 +2,7 @@ package at.fhtw.tour_app.controller;
 
 import at.fhtw.tour_app.domain.entities.UserEntity;
 import at.fhtw.tour_app.dto.TourExportDTO;
+import at.fhtw.tour_app.dto.TourExportListDTO;
 import at.fhtw.tour_app.dto.TourRequestDTO;
 import at.fhtw.tour_app.dto.TourResponseDTO;
 import at.fhtw.tour_app.service.TourImportExportService;
@@ -53,6 +54,16 @@ public class TourController {
                 .body(tourImportExportService.exportTours(user));
     }
 
+    @GetMapping(value = "/export/xml", produces = MediaType.APPLICATION_XML_VALUE)
+    public ResponseEntity<TourExportListDTO> exportToursXml(@AuthenticationPrincipal Jwt jwt) {
+        UserEntity user = userService.getByUsername(jwt.getSubject());
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=tourplanner-export.xml")
+                .contentType(MediaType.APPLICATION_XML)
+                .body(new TourExportListDTO(tourImportExportService.exportTours(user)));
+    }
+
     @GetMapping("/{id}/export")
     public ResponseEntity<TourExportDTO> exportTour(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         UserEntity user = userService.getByUsername(jwt.getSubject());
@@ -63,10 +74,26 @@ public class TourController {
                 .body(tourImportExportService.exportTour(id, user));
     }
 
+    @GetMapping(value = "/{id}/export/xml", produces = MediaType.APPLICATION_XML_VALUE)
+    public ResponseEntity<TourExportDTO> exportTourXml(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        UserEntity user = userService.getByUsername(jwt.getSubject());
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=tourplanner-tour-" + id + ".xml")
+                .contentType(MediaType.APPLICATION_XML)
+                .body(tourImportExportService.exportTour(id, user));
+    }
+
     @PostMapping("/import")
     public List<TourResponseDTO> importTours(@RequestBody List<TourExportDTO> tours, @AuthenticationPrincipal Jwt jwt) {
         UserEntity user = userService.getByUsername(jwt.getSubject());
         return tourImportExportService.importTours(tours, user);
+    }
+
+    @PostMapping(value = "/import/xml", consumes = MediaType.APPLICATION_XML_VALUE)
+    public List<TourResponseDTO> importToursXml(@RequestBody TourExportListDTO tours, @AuthenticationPrincipal Jwt jwt) {
+        UserEntity user = userService.getByUsername(jwt.getSubject());
+        return tourImportExportService.importTours(tours.getTours(), user);
     }
 
     @GetMapping("/{id}")

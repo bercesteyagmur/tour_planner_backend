@@ -8,11 +8,15 @@ import at.fhtw.tour_app.dto.TourLogExportDTO;
 import at.fhtw.tour_app.dto.TourResponseDTO;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 @Component
 public class TourImportExportMapper {
+
+    private static final DateTimeFormatter EXPORT_DATE_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
     public TourExportDTO toExportDTO(TourEntity entity, List<TourLogEntity> logs) {
         List<TourLogExportDTO> exportedLogs = new ArrayList<>();
@@ -62,7 +66,7 @@ public class TourImportExportMapper {
 
     public TourLogEntity toLogEntity(TourLogExportDTO logExport, TourEntity tour) {
         return TourLogEntity.builder()
-                .date(logExport.getDate())
+                .date(parseDate(logExport.getDate()))
                 .comment(logExport.getComment())
                 .difficulty(logExport.getDifficulty())
                 .rating(logExport.getRating())
@@ -96,13 +100,27 @@ public class TourImportExportMapper {
 
     private TourLogExportDTO toLogExportDTO(TourLogEntity log) {
         return TourLogExportDTO.builder()
-                .date(log.getDate())
+                .date(formatDate(log.getDate()))
                 .comment(log.getComment())
                 .difficulty(log.getDifficulty())
                 .rating(log.getRating())
                 .totalDistance(log.getTotalDistance())
                 .totalTime(log.getTotalTime())
                 .build();
+    }
+
+    private String formatDate(LocalDateTime date) {
+        if (date == null) {
+            return null;
+        }
+        return date.format(EXPORT_DATE_FORMAT);
+    }
+
+    private LocalDateTime parseDate(String date) {
+        if (date == null || date.isBlank()) {
+            return null;
+        }
+        return LocalDateTime.parse(date, EXPORT_DATE_FORMAT);
     }
 
     private String calculatePopularity(List<TourLogEntity> logs) {

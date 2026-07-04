@@ -11,6 +11,7 @@ import at.fhtw.tour_app.exception.TourNotFoundException;
 import at.fhtw.tour_app.mapper.TourImportExportMapper;
 import at.fhtw.tour_app.repository.TourLogRepository;
 import at.fhtw.tour_app.repository.TourRepository;
+import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -84,7 +86,7 @@ class TourImportExportServiceImplTest {
                 .estimatedTime(40)
                 .routeInformation("encoded")
                 .logs(List.of(TourLogExportDTO.builder()
-                        .date(LocalDateTime.of(2026, 7, 4, 10, 0))
+                        .date("2026-07-04T10:00:00")
                         .comment("Imported log")
                         .difficulty(2)
                         .rating(5)
@@ -129,6 +131,24 @@ class TourImportExportServiceImplTest {
         assertEquals("encoded-route", result.getRouteInformation());
         assertEquals(TransportType.CAR, result.getTransportType());
         assertEquals(1, result.getLogs().size());
+    }
+
+    // Checks that exported tours with logs can be written as XML.
+    @Test
+    void exportTour_withLogs_canBeSerializedAsXml() throws Exception {
+        UserEntity user = user();
+        TourEntity tour = tour(11L, user);
+        TourLogEntity log = log(1L, tour);
+
+        when(tourRepository.findByIdAndUser(11L, user)).thenReturn(Optional.of(tour));
+        when(tourLogRepository.findByTourId(11L)).thenReturn(List.of(log));
+
+        TourExportDTO result = service.exportTour(11L, user);
+        String xml = new XmlMapper().writeValueAsString(result);
+
+        assertTrue(xml.contains("<tour>"));
+        assertTrue(xml.contains("<logs>"));
+        assertTrue(xml.contains("<date>2026-07-04T10:00:00</date>"));
     }
 
     private TourEntity tour(Long id, UserEntity user) {
