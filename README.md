@@ -32,6 +32,15 @@ This starts PostgreSQL in a Docker container.
 
 The backend runs at `http://localhost:8080`.
 
+### Demo users
+
+Flyway inserts demo users, tours, and tour logs automatically. Use one of these accounts to see prepared demo data immediately:
+
+| Username    | Password |
+|-------------|---|
+| `testuser1` | `password123` |
+| `testuser2` | `password123` |
+
 ### Step 4 - Start the frontend
 
 Go to the frontend folder and run:
