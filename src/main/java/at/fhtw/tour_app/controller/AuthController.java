@@ -3,6 +3,7 @@ package at.fhtw.tour_app.controller;
 import at.fhtw.tour_app.dto.LoginRequest;
 import at.fhtw.tour_app.dto.LoginResponse;
 import at.fhtw.tour_app.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,7 +18,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<String> register(@RequestBody LoginRequest request) {
+    public ResponseEntity<String> register(@Valid @RequestBody LoginRequest request) {
         try {
             userService.register(request.getUsername(), request.getPassword());
             return ResponseEntity.ok("Registered successfully");
@@ -27,7 +28,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         try {
             String token = userService.login(request.getUsername(), request.getPassword());
             return ResponseEntity.ok(new LoginResponse(token, request.getUsername()));
