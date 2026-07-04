@@ -1,11 +1,16 @@
 package at.fhtw.tour_app.controller;
 
 import at.fhtw.tour_app.domain.entities.UserEntity;
+import at.fhtw.tour_app.dto.TourExportDTO;
 import at.fhtw.tour_app.dto.TourRequestDTO;
 import at.fhtw.tour_app.dto.TourResponseDTO;
+import at.fhtw.tour_app.service.TourImportExportService;
 import at.fhtw.tour_app.service.TourService;
 import at.fhtw.tour_app.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -17,10 +22,12 @@ import java.util.List;
 public class TourController {
 
     private final TourService tourService;
+    private final TourImportExportService tourImportExportService;
     private final UserService userService;
 
-    public TourController(TourService tourService, UserService userService) {
+    public TourController(TourService tourService, TourImportExportService tourImportExportService, UserService userService) {
         this.tourService = tourService;
+        this.tourImportExportService = tourImportExportService;
         this.userService = userService;
     }
 
@@ -34,6 +41,32 @@ public class TourController {
     public List<TourResponseDTO> searchTours(@RequestParam String q, @AuthenticationPrincipal Jwt jwt) {
         UserEntity user = userService.getByUsername(jwt.getSubject());
         return tourService.searchTours(q, user);
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<List<TourExportDTO>> exportTours(@AuthenticationPrincipal Jwt jwt) {
+        UserEntity user = userService.getByUsername(jwt.getSubject());
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=tourplanner-export.json")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(tourImportExportService.exportTours(user));
+    }
+
+    @GetMapping("/{id}/export")
+    public ResponseEntity<TourExportDTO> exportTour(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        UserEntity user = userService.getByUsername(jwt.getSubject());
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=tourplanner-tour-" + id + ".json")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(tourImportExportService.exportTour(id, user));
+    }
+
+    @PostMapping("/import")
+    public List<TourResponseDTO> importTours(@RequestBody List<TourExportDTO> tours, @AuthenticationPrincipal Jwt jwt) {
+        UserEntity user = userService.getByUsername(jwt.getSubject());
+        return tourImportExportService.importTours(tours, user);
     }
 
     @GetMapping("/{id}")
