@@ -2,6 +2,7 @@ package at.fhtw.tour_app.exception;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -38,6 +39,34 @@ public class GlobalExceptionHandler {
         return Map.of("message", exception.getMessage());
     }
 
+    @ExceptionHandler(UserNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Map<String, String> handleUserNotFound(UserNotFoundException exception) {
+        logger.warn("User was not found: {}", exception.getMessage());
+        return Map.of("message", exception.getMessage());
+    }
+
+    @ExceptionHandler(UsernameAlreadyTakenException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Map<String, String> handleUsernameAlreadyTaken(UsernameAlreadyTakenException exception) {
+        logger.warn("Registration failed: {}", exception.getMessage());
+        return Map.of("message", exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public Map<String, String> handleInvalidCredentials(InvalidCredentialsException exception) {
+        logger.warn("Login failed: {}", exception.getMessage());
+        return Map.of("message", exception.getMessage());
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public Map<String, String> handleDatabaseError(DataAccessException exception) {
+        logger.error("Database operation failed", exception);
+        return Map.of("message", "A database error occurred");
+    }
+
     // Triggered when @Valid fails on a @RequestBody
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
@@ -47,5 +76,12 @@ public class GlobalExceptionHandler {
             errors.put(fieldError.getField(), fieldError.getDefaultMessage());
         }
         return errors;
+    }
+
+    @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public Map<String, String> handleUnexpectedError(Exception exception) {
+        logger.error("Unexpected application error", exception);
+        return Map.of("message", "An unexpected error occurred");
     }
 }

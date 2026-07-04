@@ -19,21 +19,13 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<String> register(@Valid @RequestBody LoginRequest request) {
-        try {
-            userService.register(request.getUsername(), request.getPassword());
-            return ResponseEntity.ok("Registered successfully");
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        userService.register(request.getUsername(), request.getPassword());
+        return ResponseEntity.ok("Registered successfully");
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
-        try {
-            String token = userService.login(request.getUsername(), request.getPassword());
-            return ResponseEntity.ok(new LoginResponse(token, request.getUsername()));
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(401).body("Wrong username or password");
-        }
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        String token = userService.login(request.getUsername(), request.getPassword());
+        return ResponseEntity.ok(new LoginResponse(token, request.getUsername()));
     }
 }

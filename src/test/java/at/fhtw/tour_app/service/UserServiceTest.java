@@ -2,6 +2,8 @@ package at.fhtw.tour_app.service;
 
 import at.fhtw.tour_app.config.JwtUtil;
 import at.fhtw.tour_app.domain.entities.UserEntity;
+import at.fhtw.tour_app.exception.InvalidCredentialsException;
+import at.fhtw.tour_app.exception.UsernameAlreadyTakenException;
 import at.fhtw.tour_app.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,7 +57,7 @@ class UserServiceTest {
     void register_withExistingUsername_throwsAndDoesNotSave() {
         when(userRepository.findByUsername("bera")).thenReturn(Optional.of(UserEntity.builder().username("bera").build()));
 
-        RuntimeException exception = assertThrows(RuntimeException.class, () -> service.register("bera", "secret123"));
+        UsernameAlreadyTakenException exception = assertThrows(UsernameAlreadyTakenException.class, () -> service.register("bera", "secret123"));
 
         assertEquals("Username already taken", exception.getMessage());
         verify(userRepository, never()).save(any(UserEntity.class));
@@ -82,7 +84,7 @@ class UserServiceTest {
         when(userRepository.findByUsername("bera")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong", "hashed-password")).thenReturn(false);
 
-        RuntimeException exception = assertThrows(RuntimeException.class, () -> service.login("bera", "wrong"));
+        InvalidCredentialsException exception = assertThrows(InvalidCredentialsException.class, () -> service.login("bera", "wrong"));
 
         assertEquals("Wrong username or password", exception.getMessage());
         verify(jwtUtil, never()).generateToken("bera");
