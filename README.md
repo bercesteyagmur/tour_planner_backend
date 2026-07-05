@@ -14,7 +14,14 @@ Copy the example file and fill in your values:
 cp .env.example .env
 ```
 
-Open `.env` and add your database credentials, API key, and JWT secret.
+Open `.env` and fill in the values:
+
+- `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` - can be anything you want, they just need to match each other. This is only for your own local Postgres container, started in Step 2.
+- `JWT_SECRET` - any random string, but it must be **at least 32 characters long** (256 bits). A shorter value starts the app without an error, but every login attempt then fails, because the token signing library requires a 256-bit key. You can generate a safe value with:
+  ```bash
+  openssl rand -base64 32
+  ```
+- `OPENROUTESERVICE_API_KEY` - needed to create new tours (it calculates the route and looks up addresses). You can get a free key at [openrouteservice.org](https://openrouteservice.org/dev/#/signup). Without a key, the app still starts and the existing demo tours, their maps, and their logs all work normally, since their route data is already saved in the database. Only creating a *new* tour will fail.
 
 ### Step 2 - Start the database
 
@@ -26,9 +33,16 @@ This starts PostgreSQL in a Docker container.
 
 ### Step 3 - Start the backend
 
+Spring Boot does not load a `.env` file by itself. Load the variables into your shell first, then start the app in the same terminal:
+
 ```bash
+set -a
+source .env
+set +a
 ./mvnw spring-boot:run
 ```
+
+If you skip the `source .env` step, the app will fail to start, because `DB_URL`, `JWT_SECRET`, and the other variables will be empty.
 
 The backend runs at `http://localhost:8080`.
 
