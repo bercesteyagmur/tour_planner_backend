@@ -35,4 +35,7 @@ public class TourLogEntity {
     private Double totalDistance;
 
     private Integer totalTime;
+
+    @Column(columnDefinition = "TEXT")
+    private String photoData;
 }

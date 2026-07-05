@@ -41,4 +41,7 @@ public class TourLogRequestDTO {
     @NotNull(message = "Total time is required")
     @Min(value = 0, message = "Total time must be 0 or greater")
     private Integer totalTime;
+
+    @Size(max = 1500000, message = "Photo is too large")
+    private String photoData;
 }

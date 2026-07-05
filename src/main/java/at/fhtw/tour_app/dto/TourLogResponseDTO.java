@@ -24,4 +24,6 @@ public class TourLogResponseDTO {
     private Double totalDistance;
 
     private Integer totalTime;
+
+    private String photoData;
 }

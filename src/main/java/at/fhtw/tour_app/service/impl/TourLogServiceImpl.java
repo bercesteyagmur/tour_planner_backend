@@ -95,6 +95,7 @@ public class TourLogServiceImpl implements TourLogService {
         existingLog.setRating(request.getRating());
         existingLog.setTotalDistance(request.getTotalDistance());
         existingLog.setTotalTime(request.getTotalTime());
+        existingLog.setPhotoData(request.getPhotoData());
 
         TourLogEntity savedLog = tourLogRepository.save(existingLog);
 
@@ -133,6 +134,7 @@ public class TourLogServiceImpl implements TourLogService {
                 .rating(request.getRating())
                 .totalDistance(request.getTotalDistance())
                 .totalTime(request.getTotalTime())
+                .photoData(request.getPhotoData())
                 .build();
     }
 
@@ -146,6 +148,7 @@ public class TourLogServiceImpl implements TourLogService {
                 .rating(entity.getRating())
                 .totalDistance(entity.getTotalDistance())
                 .totalTime(entity.getTotalTime())
+                .photoData(entity.getPhotoData())
                 .build();
     }
 }

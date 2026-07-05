@@ -78,6 +78,7 @@ class TourLogServiceImplTest {
         assertEquals(88L, result.getId());
         assertEquals(10L, result.getTourId());
         assertEquals("created", result.getComment());
+        assertEquals("data:image/png;base64,test", result.getPhotoData());
     }
 
     // Checks that editing a log updates the stored log fields.
@@ -97,6 +98,7 @@ class TourLogServiceImplTest {
         assertEquals("updated", result.getComment());
         assertEquals(4, result.getDifficulty());
         assertEquals(3, result.getRating());
+        assertEquals("data:image/png;base64,test", result.getPhotoData());
     }
 
     // Checks that deleting a log removes the existing log entity.
@@ -134,6 +136,7 @@ class TourLogServiceImplTest {
                 .rating(rating)
                 .totalDistance(7.5)
                 .totalTime(90)
+                .photoData("data:image/png;base64,test")
                 .build();
     }
 
@@ -147,6 +150,7 @@ class TourLogServiceImplTest {
                 .rating(5)
                 .totalDistance(7.5)
                 .totalTime(90)
+                .photoData("data:image/png;base64,old")
                 .build();
     }
 
