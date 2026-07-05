@@ -145,7 +145,11 @@ public class TourServiceImpl implements TourService {
         logger.info("Searching tours for user: {} with query: {}", user.getUsername(), query);
 
         // Step 1: get results from the database search
-        List<TourEntity> dbResults = repository.search(query, user);
+        // Escape "%" and "_" first, since these are SQL LIKE wildcards. Without this,
+        // searching for a literal "%" or "_" would match every tour instead of just
+        // tours that actually contain that character.
+        String escapedQuery = escapeLikePattern(query);
+        List<TourEntity> dbResults = repository.search(escapedQuery, user);
 
         // Step 2: convert to response DTOs (this also calculates popularity and childFriendliness)
         List<TourResponseDTO> responses = new ArrayList<>();
@@ -161,9 +165,11 @@ public class TourServiceImpl implements TourService {
         for (TourEntity entity : allTours) {
             TourResponseDTO dto = mapToResponseDTO(entity);
 
-            // Use toLowerCase so that searching "popular" also matches "Popular"
-            boolean matchesPopularity = dto.getPopularity().toLowerCase().contains(lowerQuery);
-            boolean matchesChildFriendliness = dto.getChildFriendliness().toLowerCase().contains(lowerQuery);
+            // Use equalsIgnoreCase (not contains) so that searching "popular" matches only
+            // "Popular" tours, and does not also match "Not Popular" tours.
+            // ("not popular".contains("popular") is true, which caused every tour to match.)
+            boolean matchesPopularity = dto.getPopularity().equalsIgnoreCase(lowerQuery);
+            boolean matchesChildFriendliness = dto.getChildFriendliness().equalsIgnoreCase(lowerQuery);
 
             if (matchesPopularity || matchesChildFriendliness) {
                 // Only add the tour if it is not already in the results list
@@ -183,6 +189,17 @@ public class TourServiceImpl implements TourService {
         logger.info("Search found {} tour(s) for query: {}", responses.size(), query);
 
         return responses;
+    }
+
+    // Escapes the SQL LIKE wildcard characters "%" and "_", plus the escape character
+    // itself, so a search for a literal "%" or "_" does not accidentally match every row.
+    // The backslash must be escaped first, otherwise it would double-escape the
+    // characters escaped after it.
+    private String escapeLikePattern(String query) {
+        return query
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
     }
 
     // Helper method: loads a tour only if it belongs to the given user
