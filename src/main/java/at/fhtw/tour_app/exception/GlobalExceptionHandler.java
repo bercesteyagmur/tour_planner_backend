@@ -63,6 +63,13 @@ public class GlobalExceptionHandler {
         return Map.of("message", exception.getMessage());
     }
 
+    @ExceptionHandler(InvalidTourLogPhotoException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Map<String, String> handleInvalidTourLogPhoto(InvalidTourLogPhotoException exception) {
+        logger.warn("Tour log photo was rejected: {}", exception.getMessage());
+        return Map.of("message", exception.getMessage());
+    }
+
     @ExceptionHandler(DataAccessException.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public Map<String, String> handleDatabaseError(DataAccessException exception) {

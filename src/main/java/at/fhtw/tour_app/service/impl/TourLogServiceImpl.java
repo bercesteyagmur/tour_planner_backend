@@ -5,6 +5,7 @@ import at.fhtw.tour_app.domain.entities.TourLogEntity;
 import at.fhtw.tour_app.domain.entities.UserEntity;
 import at.fhtw.tour_app.dto.TourLogRequestDTO;
 import at.fhtw.tour_app.dto.TourLogResponseDTO;
+import at.fhtw.tour_app.exception.InvalidTourLogPhotoException;
 import at.fhtw.tour_app.exception.TourLogNotFoundException;
 import at.fhtw.tour_app.exception.TourNotFoundException;
 import at.fhtw.tour_app.repository.TourLogRepository;
@@ -15,12 +16,20 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class TourLogServiceImpl implements TourLogService {
 
     private static final Logger logger = LoggerFactory.getLogger(TourLogServiceImpl.class);
+    private static final int MAX_PHOTO_BYTES = 750_000;
+    private static final Set<String> ALLOWED_PHOTO_PREFIXES = Set.of(
+            "data:image/jpeg;base64,",
+            "data:image/png;base64,",
+            "data:image/webp;base64,"
+    );
 
     private final TourLogRepository tourLogRepository;
     private final TourRepository tourRepository;
@@ -70,6 +79,8 @@ public class TourLogServiceImpl implements TourLogService {
     public TourLogResponseDTO createLog(Long tourId, TourLogRequestDTO request, UserEntity user) {
         logger.info("Creating new log for tour with id: {}", tourId);
 
+        validatePhotoData(request.getPhotoData());
+
         TourEntity tour = findTourOrThrow(tourId, user);
 
         TourLogEntity entity = mapToEntity(request);
@@ -85,6 +96,8 @@ public class TourLogServiceImpl implements TourLogService {
     @Override
     public TourLogResponseDTO updateLog(Long tourId, Long logId, TourLogRequestDTO request, UserEntity user) {
         logger.info("Updating log with id {} in tour with id: {}", logId, tourId);
+
+        validatePhotoData(request.getPhotoData());
 
         findTourOrThrow(tourId, user);
         TourLogEntity existingLog = findLogOrThrow(tourId, logId);
@@ -150,5 +163,36 @@ public class TourLogServiceImpl implements TourLogService {
                 .totalTime(entity.getTotalTime())
                 .photoData(entity.getPhotoData())
                 .build();
+    }
+
+    private void validatePhotoData(String photoData) {
+        if (photoData == null || photoData.isBlank()) {
+            return;
+        }
+
+        String matchingPrefix = null;
+        for (String prefix : ALLOWED_PHOTO_PREFIXES) {
+            if (photoData.startsWith(prefix)) {
+                matchingPrefix = prefix;
+                break;
+            }
+        }
+
+        if (matchingPrefix == null) {
+            throw new InvalidTourLogPhotoException("Photo must be a JPEG, PNG, or WebP image");
+        }
+
+        String encodedPhoto = photoData.substring(matchingPrefix.length());
+        byte[] decodedPhoto;
+
+        try {
+            decodedPhoto = Base64.getDecoder().decode(encodedPhoto);
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidTourLogPhotoException("Photo data is not valid Base64");
+        }
+
+        if (decodedPhoto.length > MAX_PHOTO_BYTES) {
+            throw new InvalidTourLogPhotoException("Photo is too large");
+        }
     }
 }

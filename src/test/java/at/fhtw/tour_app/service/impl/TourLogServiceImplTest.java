@@ -5,6 +5,7 @@ import at.fhtw.tour_app.domain.entities.TourLogEntity;
 import at.fhtw.tour_app.domain.entities.UserEntity;
 import at.fhtw.tour_app.dto.TourLogRequestDTO;
 import at.fhtw.tour_app.dto.TourLogResponseDTO;
+import at.fhtw.tour_app.exception.InvalidTourLogPhotoException;
 import at.fhtw.tour_app.exception.TourLogNotFoundException;
 import at.fhtw.tour_app.repository.TourLogRepository;
 import at.fhtw.tour_app.repository.TourRepository;
@@ -26,6 +27,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class TourLogServiceImplTest {
+
+    private static final String VALID_PHOTO = "data:image/png;base64,dGVzdA==";
 
     @Mock
     private TourLogRepository tourLogRepository;
@@ -78,7 +81,7 @@ class TourLogServiceImplTest {
         assertEquals(88L, result.getId());
         assertEquals(10L, result.getTourId());
         assertEquals("created", result.getComment());
-        assertEquals("data:image/png;base64,test", result.getPhotoData());
+        assertEquals(VALID_PHOTO, result.getPhotoData());
     }
 
     // Checks that editing a log updates the stored log fields.
@@ -98,7 +101,7 @@ class TourLogServiceImplTest {
         assertEquals("updated", result.getComment());
         assertEquals(4, result.getDifficulty());
         assertEquals(3, result.getRating());
-        assertEquals("data:image/png;base64,test", result.getPhotoData());
+        assertEquals(VALID_PHOTO, result.getPhotoData());
     }
 
     // Checks that deleting a log removes the existing log entity.
@@ -128,6 +131,26 @@ class TourLogServiceImplTest {
         assertThrows(TourLogNotFoundException.class, () -> service.getLogById(10L, 999L, user));
     }
 
+    // Checks that invalid photo data is rejected before the log is saved.
+    @Test
+    void createLog_whenPhotoIsNotAnImageDataUrl_throwsInvalidTourLogPhotoException() {
+        UserEntity user = user();
+        TourLogRequestDTO request = request("bad photo", 2, 5);
+        request.setPhotoData("not-an-image");
+
+        assertThrows(InvalidTourLogPhotoException.class, () -> service.createLog(10L, request, user));
+    }
+
+    // Checks that malformed Base64 data is rejected.
+    @Test
+    void createLog_whenPhotoBase64IsInvalid_throwsInvalidTourLogPhotoException() {
+        UserEntity user = user();
+        TourLogRequestDTO request = request("bad base64", 2, 5);
+        request.setPhotoData("data:image/png;base64,%%%");
+
+        assertThrows(InvalidTourLogPhotoException.class, () -> service.createLog(10L, request, user));
+    }
+
     private TourLogRequestDTO request(String comment, int difficulty, int rating) {
         return TourLogRequestDTO.builder()
                 .date(LocalDateTime.of(2026, 7, 4, 12, 0))
@@ -136,7 +159,7 @@ class TourLogServiceImplTest {
                 .rating(rating)
                 .totalDistance(7.5)
                 .totalTime(90)
-                .photoData("data:image/png;base64,test")
+                .photoData(VALID_PHOTO)
                 .build();
     }
 
@@ -150,7 +173,7 @@ class TourLogServiceImplTest {
                 .rating(5)
                 .totalDistance(7.5)
                 .totalTime(90)
-                .photoData("data:image/png;base64,old")
+                .photoData("data:image/png;base64,b2xk")
                 .build();
     }
 
